@@ -4,13 +4,15 @@ Goal: find every job-related email since the last check, match each one to a tra
 
 ## Search
 
-- Job emails may arrive at more than one address (Gmail ignores dots, so a dotless alias lands in the same inbox). The addresses are in `config.md`.
+- Job emails may arrive at more than one address (Gmail ignores dots, so a dotless alias lands in the same inbox). The addresses are in the config.
 - Start from the last check date in your notes. If there is none, go back 14 days.
-- Run a few `search_threads` queries rather than one huge one:
+- Run a few searches rather than one huge query. Gmail search syntax:
   - `after:YYYY/MM/DD -in:sent (application OR applied OR "thank you for applying" OR "next steps" OR interview OR assessment OR HackerRank OR "unfortunately" OR "not moving forward" OR offer)`
   - `after:YYYY/MM/DD -in:sent (<company 1> OR <company 2> ...)` using the companies in the tracker with status Applied, Screening or Interviewing
-  - `after:YYYY/MM/DD -in:sent from:(workday OR myworkday OR smartrecruiters OR greenhouse OR lever OR avature OR linkedin) -"job alert"`
-- Ignore job-alert digests and marketing. Read the thread (`get_thread`) when the snippet doesn't make the outcome clear.
+  - `after:YYYY/MM/DD -in:sent from:(myworkday.com OR smartrecruiters.com OR greenhouse.io OR lever.co OR avature.net OR ashbyhq.com OR jobs-noreply@linkedin.com)`
+
+  Searching by domain keeps out the other notifications these services send. LinkedIn sends job alerts from a different address, so `jobs-noreply@linkedin.com` returns mostly application updates.
+- Ignore job-alert digests and marketing. Open the full thread when the snippet doesn't make the outcome clear.
 
 ## Classify and update
 
@@ -25,7 +27,7 @@ Goal: find every job-related email since the last check, match each one to a tra
 | Nothing new for an Applied row past its follow-up date | No change | List it under "no reply yet" |
 
 - Append to Notes (col S) with the date; don't overwrite earlier notes.
-- Standard recruiter-form answers, if listed in `config.md`, need the user's confirmation before reuse, since they may have changed.
+- Standard recruiter-form answers, if the config lists them, need the user's confirmation before reuse, since they may have changed.
 - Never send a reply. Draft only, and only when the user asks.
 
 ## Report

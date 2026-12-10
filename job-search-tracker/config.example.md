@@ -1,54 +1,68 @@
 # Job search config
 
-Copy this file to `config.md` in the same folder and fill it in. `config.md` is in `.gitignore`, so your IDs and email stay out of the repo.
+Copy this file to `~/.config/job-search-tracker/config.md` and fill in every `<...>` value. That location survives reinstalling or updating the skill. You can also point `$JOB_SEARCH_CONFIG` at another path, or put `config.md` next to `SKILL.md` (it is git-ignored there).
+
+Check it with:
+
+```bash
+python3 scripts/check_config.py
+```
+
+Keep the `- Label: value` format: the script reads values by their labels.
 
 ## Tracker
 
-- Google Sheet ID: `<TRACKER_SHEET_ID>`
-- Sheet URL: https://docs.google.com/spreadsheets/d/<TRACKER_SHEET_ID>/edit
-- Tab name: `Applications`
-- Optional second sheet for WhatsApp sweep reports (saved jobs, similar roles, fit ranking): `<SWEEP_SHEET_ID or blank>`
+- Tracker sheet ID: `<TRACKER_SHEET_ID>`
+- Tracker tab: `Applications`
+- Sweep report sheet ID (optional): `<SWEEP_SHEET_ID>`
+
+The sheet ID is the long string in the sheet's URL, between `/d/` and `/edit`.
 
 ## You
 
-- Name as shown in your WhatsApp self chat: `<Your Name> (You)`
-- Gmail addresses job emails arrive at (include any dotless alias): `<you@gmail.com>`, `<y.o.u@gmail.com>`
-- Preferred locations: `<City>` (for example "Pune only, for now")
+- WhatsApp self chat name: `<Your Name> (You)`
+- Gmail addresses: `<you@gmail.com>`
+- Preferred locations: `<City>`
 - Years of experience: `<N>`
-- Current title and employer as written on your resume: `<Title, Employer>`
-- Reminder app and list: `<e.g. Apple Reminders, list "Job Search", via osascript>`
-- Calendar: `<e.g. Google Calendar>`
-- Folder for interview study notes (optional): `<path>`
+- Current title and employer: `<Title, Employer>`
+- Reminder app: `<Apple Reminders, list "Job Search">`
+- Calendar: `<Google Calendar>`
+- Study notes folder (optional): `<path>`
+
+List every address job emails arrive at, comma-separated. Gmail ignores dots, so `y.o.u@gmail.com` and `you@gmail.com` reach the same inbox; list both if employers use both.
 
 ## Resume docs
 
-Google Docs you can edit, one per role type. The skill copies the closest one for each new role.
+Google Docs you can edit, one per role type. The skill copies the closest one for each new role. Delete rows you don't need; keep at least one.
 
 | Role type | Doc ID |
 |---|---|
 | ML-heavy data scientist | `<DOC_ID>` |
-| Product / payments / risk analytics (most general; used for fit ratings) | `<DOC_ID>` |
-| BI / analytics engineering | `<DOC_ID>` |
-| AI / LLM | `<DOC_ID>` |
+| Product, payments or risk analytics | `<DOC_ID>` |
+| BI or analytics engineering | `<DOC_ID>` |
+| AI or LLM | `<DOC_ID>` |
 | Data engineering | `<DOC_ID>` |
 
-Layout limit: `<e.g. summary at most 8 lines, about 570-620 characters, or the experience table moves to page 2>`
+- Most general resume (used for fit ratings): `<role type from the table>`
+- Summary limit: `<8 lines, 570-620 characters>`
 
 ## What you may claim
 
-List tools, domains, numbers and projects you can back up in an interview. The skill only uses these.
+Tools, domains, numbers and projects you can back up in an interview. The skill uses only these.
 
-- `<e.g. Python, SQL, Spark, Airflow, BigQuery, Tableau>`
-- `<e.g. A/B tests on X>`
-- `<e.g. forecasting model in production that saved $Y>`
-- `<e.g. led a team of N>`
+- `<Python, SQL, Spark, Airflow, BigQuery, Tableau>`
+- `<A/B tests on X>`
+- `<forecasting model in production that saved $Y>`
+- `<led a team of N>`
 
 ## Never claim unless you confirm
 
-- `<e.g. Databricks, Kubernetes, causal inference, recommender systems>`
+- `<Databricks, Kubernetes, causal inference, recommender systems>`
 
 ## Standing preferences
 
-- `<e.g. don't fix known typos in the resume>`
-- `<e.g. Workday fields reject < > [ ] " { } \ ; write 1.2M USD instead of $1.2M there>`
-- `<e.g. standard recruiter-form answers: notice period, expected pay - confirm before reuse>`
+Optional. Anything the skill should always or never do for you, for example:
+
+- `<leave known typos in the resume as they are>`
+- `<Workday fields reject some characters; write 1.2M USD instead of $1.2M there>`
+- `<recruiter-form answers (notice period, expected pay): confirm before reuse>`

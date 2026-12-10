@@ -1,2 +1,12 @@
+# Personal config: never commit
 job-search-tracker/config.md
+
+# Build output
+dist/
+
+# Python
+__pycache__/
+*.pyc
+
+# OS
 .DS_Store

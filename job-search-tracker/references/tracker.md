@@ -1,6 +1,8 @@
 # Job tracker sheet
 
-The sheet ID is in `config.md`. Tab `Applications`, row 1 is the header. Set up banding, a filter and a Status dropdown once over rows 2 to 1000, so new rows need no formatting.
+The sheet ID and tab name are in the config. Row 1 is the header.
+
+To create a new tracker, import `assets/tracker-template.csv` into a blank Google Sheet (File > Import), rename the tab to match the config, then add a dropdown on the Status column with the values listed below. Set up banding, a filter and the dropdown once over rows 2 to 1000, so new rows need no formatting.
 
 ## Columns (A to S)
 
@@ -28,7 +30,7 @@ The sheet ID is in `config.md`. Tab `Applications`, row 1 is the header. Set up 
 
 ## Adding rows
 
-1. Read the sheet first (`Applications!A1:S500`, or at least columns B, C, F and M) to find the first empty row and to catch duplicates. Match on company plus job ID, and on company plus a close title. Another session may have added rows since your notes were written, so don't trust a remembered row number.
+1. Read the sheet first (for example `Applications!A1:S500`, or at least columns B, C, F and M) to find the first empty row and to catch duplicates. Match on company plus job ID, and on company plus a close title. Another session may have added rows since your notes were written, so don't trust a remembered row number.
 2. Skip a role if it is closed, outside the preferred locations, or already in the sheet. Report each skip with the reason.
 3. Write each row with `update_values` on an explicit range (e.g. `Applications!A33:S37`). Writing all new rows in one call is fine.
 4. To remove a row the user asks to remove, write empty strings across A:S. Fill the gap with the next new row rather than leaving it empty.
@@ -36,7 +38,7 @@ The sheet ID is in `config.md`. Tab `Applications`, row 1 is the header. Set up 
 
 ## Reading a job page
 
-- **LinkedIn** (`https://www.linkedin.com/jobs/view/<id>/`): open in a new browser tab and run JavaScript that returns the title, whether the page says "No longer accepting applications" or "Not currently accepting applications", years required, and about 600 characters after the qualifications heading. Keep each result under about 980 characters or it may be cut off. Never run two browser batches on the same tab at once; a batch that lost its connection can keep running and mix pages.
+- **LinkedIn** (`https://www.linkedin.com/jobs/view/<id>/`): open in a new browser tab. Page text works; a short JavaScript extractor is faster. Have it return the title, whether the page says "No longer accepting applications" or "Not currently accepting applications", years required, and about 600 characters after the qualifications heading. Keep each result under about 980 characters or it may be cut off. Never run two browser batches on the same tab at once; a batch that lost its connection can keep running and mix pages.
 - **Company career sites** (SmartRecruiters, Workday, Avature and others): try page text first. Some sites (for example Myntra) return little text that way; scroll and read zoomed screenshots instead. Links to an `/application/` page often lead to a login screen; open the job page instead.
 - **amazon.jobs** redirects to atoz.amazon; "job not available" means closed.
 - If a page can't be read after 2 or 3 tries, add the row with what you have and note "JD not captured".
