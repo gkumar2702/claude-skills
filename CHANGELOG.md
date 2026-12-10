@@ -11,7 +11,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - `assets/tracker-template.csv`: header row for a new tracker sheet.
 - `tools/validate_skill.py`: frontmatter, file-reference and privacy checks.
 - `tools/package_skill.py`: builds a `.skill` file without `config.md` unless asked.
-- Unit tests, a Makefile and a GitHub Actions workflow (Python 3.9 and 3.13).
+- Unit tests, a Makefile and a GitHub Actions workflow (Python 3.11 and 3.14; the scripts also run on 3.8 and later).
 - `license` and `compatibility` fields in the skill frontmatter.
 
 ### Changed
