@@ -1,0 +1,57 @@
+# Company job boards for scripts/search_job_boards.py, one provider:slug per line.
+# Copy this file next to your config, keep the companies you'd work for, and add your own.
+# Find a slug in the careers URL: job-boards.greenhouse.io/<slug>, jobs.lever.co/<slug>,
+# jobs.ashbyhq.com/<slug>, jobs.smartrecruiters.com/<slug>.
+# All of these returned postings in December 2026. Companies change providers;
+# the script reports boards that fail, so prune those.
+
+# Payments and fintech
+greenhouse:stripe
+greenhouse:groww
+greenhouse:razorpaysoftwareprivatelimited
+greenhouse:slice
+greenhouse:coinbase
+greenhouse:robinhood
+greenhouse:chime
+greenhouse:brex
+greenhouse:affirm
+greenhouse:adyen
+greenhouse:tide
+greenhouse:sofi
+greenhouse:mercury
+lever:cred
+lever:zeta
+lever:fi
+lever:paytm
+lever:fampay
+ashby:navi
+ashby:plaid
+ashby:ramp
+ashby:nubank
+smartrecruiters:Wise
+smartrecruiters:Experian
+
+# Consumer internet, marketplaces and travel
+greenhouse:airbnb
+greenhouse:porter
+greenhouse:agoda
+greenhouse:truecaller
+greenhouse:inmobi
+lever:meesho
+ashby:headout
+smartrecruiters:Swiggy
+smartrecruiters:Grab
+
+# Software and data platforms
+greenhouse:databricks
+greenhouse:okta
+greenhouse:twilio
+greenhouse:druva
+greenhouse:gusto
+greenhouse:toast
+greenhouse:remote
+greenhouse:observeai
+greenhouse:ethos
+lever:hevodata
+ashby:tekion
+smartrecruiters:Freshworks
