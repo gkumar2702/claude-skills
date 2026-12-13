@@ -8,7 +8,7 @@ import tempfile
 import unittest
 import unittest.mock
 import zipfile
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -18,6 +18,7 @@ sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 import check_config  # noqa: E402
 import package_skill  # noqa: E402
+import search_job_boards as sjb  # noqa: E402
 import summary_fit  # noqa: E402
 import validate_skill  # noqa: E402
 
@@ -110,6 +111,15 @@ class CheckConfigTests(unittest.TestCase):
         code, out = run_quiet(check_config.main, ["--config", str(self.write(text))])
         self.assertEqual(code, 0, out)
 
+    def test_job_discovery_fields_are_checked(self):
+        text = FILLED_CONFIG + ("\n## Job discovery\n\n- Target titles: `Data Scientist`\n"
+                                "- Minimum fit to add: `Very high`\n"
+                                "- Job boards file (optional): `/no/such/boards.txt`\n")
+        code, out = run_quiet(check_config.main, ["--config", str(self.write(text))])
+        self.assertEqual(code, 0, out)
+        self.assertIn("'Minimum fit to add' is 'Very high'", out)
+        self.assertIn("does not exist", out)
+
     def test_missing_config_exits_2(self):
         with unittest.mock.patch.object(check_config, "find_config", return_value=None):
             code, out = run_quiet(check_config.main, [])
@@ -192,6 +202,157 @@ class PackageTests(unittest.TestCase):
         self.assertIn("job-search-tracker/SKILL.md", names)
         self.assertIn("job-search-tracker/scripts/check_config.py", names)
         self.assertNotIn("job-search-tracker/config.md", names)
+
+
+class SearchJobBoardsTests(unittest.TestCase):
+    GREENHOUSE = {"jobs": [
+        {"id": 11, "title": "Senior Data Scientist", "location": {"name": "Pune, India"},
+         "absolute_url": "https://example.com/jobs/11", "updated_at": "2026-12-01T10:00:00Z"},
+        {"id": 12, "title": "Senior Software Engineer", "location": {"name": "Pune"},
+         "absolute_url": "https://example.com/jobs/12", "updated_at": "2026-12-01T10:00:00Z"},
+        {"id": 13, "title": "Analytics Manager", "location": {"name": "London"},
+         "absolute_url": "https://example.com/jobs/13", "updated_at": "2026-12-02T10:00:00Z"},
+    ]}
+    LEVER = [{"id": "abc", "text": "Lead Data Analyst", "hostedUrl": "https://example.com/abc",
+              "createdAt": 1796000000000, "categories": {"location": "Pune", "allLocations": ["Pune", "Remote"]}}]
+    ASHBY = {"jobs": [{"id": "x1", "title": "Product Analyst", "location": "Mumbai",
+                       "secondaryLocations": [{"location": "Pune"}], "jobUrl": "https://example.com/x1",
+                       "publishedAt": "2026-12-05T00:00:00Z",
+                       "descriptionHtml": "<p>About us</p><p>Requirements: 5+ years of SQL</p>"}]}
+    SMART = {"content": [{"id": "9", "name": "Data Science Intern", "releasedDate": "2026-12-03T00:00:00Z",
+                          "location": {"city": "Pune", "country": "in"}}]}
+
+    def test_parsers(self):
+        gh = sjb.parse_greenhouse("acme", self.GREENHOUSE)
+        self.assertEqual([j.title for j in gh][0], "Senior Data Scientist")
+        self.assertEqual(gh[0].posted, "2026-12-01")
+        first = sjb.parse_greenhouse("acme", {"jobs": [{"id": 1, "title": "x", "company_name": "Acme Inc",
+                                                         "first_published": "2026-11-20T00:00:00Z",
+                                                         "updated_at": "2026-12-09T00:00:00Z"}]})[0]
+        self.assertEqual((first.company, first.posted), ("Acme Inc", "2026-11-20"))
+        self.assertEqual(sjb.Job("x", " InMobi ", "A\n B", "Pune ", "u").company, "InMobi")
+        unlisted = {"jobs": [{"id": "u", "title": "Data Analyst", "isListed": False}]}
+        self.assertEqual(sjb.parse_ashby("acme", unlisted), [])
+        with self.assertRaises(ValueError):
+            sjb.parse_lever("acme", {"ok": False})
+        lever = sjb.parse_lever("acme", self.LEVER)[0]
+        self.assertEqual(lever.location, "Pune; Remote")
+        self.assertRegex(lever.posted, r"^\d{4}-\d{2}-\d{2}$")
+        self.assertEqual(sjb.parse_ashby("acme", self.ASHBY)[0].location, "Mumbai; Pune")
+        sr = sjb.parse_smartrecruiters("Acme", self.SMART)[0]
+        self.assertEqual(sr.url, "https://jobs.smartrecruiters.com/Acme/9")
+        self.assertEqual(sjb.parse_greenhouse("acme", {}), [])
+
+    def test_filter_by_title_location_and_skip(self):
+        jobs = sjb.parse_greenhouse("acme", self.GREENHOUSE) + sjb.parse_smartrecruiters("Acme", self.SMART)
+        kept = sjb.filter_jobs(jobs, sjb.DEFAULT_INCLUDE, sjb.DEFAULT_EXCLUDE, "Pune")
+        self.assertEqual([j.title for j in kept], ["Senior Data Scientist"])
+        for entries in (["11"], ["https://example.com/jobs/11/"], ["Greenhouse 11"]):
+            skip = sjb.build_skip(entries)
+            self.assertEqual(sjb.filter_jobs(jobs, sjb.DEFAULT_INCLUDE, sjb.DEFAULT_EXCLUDE, "Pune", skip), [],
+                             entries)
+
+    def test_skip_ids_are_compared_whole(self):
+        job = sjb.Job("greenhouse", "acme", "Data Analyst", "Pune", "https://example.com/jobs/112", job_id="112")
+        for entries in (["11"], ["https://example.com/jobs/11"], ["Naukri 1120"]):
+            self.assertFalse(sjb.is_skipped(job, sjb.build_skip(entries)), entries)
+        lever = sjb.Job("lever", "acme", "Analyst", "Pune", "https://jobs.lever.co/acme/1a2b-3c4d", job_id="1a2b-3c4d")
+        self.assertTrue(sjb.is_skipped(lever, sjb.build_skip(["Lever 1a2b-3c4d"])))
+
+    def test_years_and_requirements(self):
+        text = ("About us. You have a chance to grow. minimum requirements to be considered are below. "
+                "Minimum requirements 7+ years in analytics, 3-5 years leading. 7+ years again.")
+        self.assertEqual(sjb.extract_years(text), "7+ years, 3-5 years")
+        self.assertTrue(sjb.requirements_excerpt(text).startswith("Minimum requirements 7+"))
+        self.assertTrue(sjb.requirements_excerpt("no heading here").startswith("no heading"))
+        self.assertEqual(sjb.to_text("&lt;p&gt;A&amp;B&lt;/p&gt;<br>C"), "A&B C")
+
+    def test_read_boards(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            good = Path(tmp) / "good.txt"
+            good.write_text("# comment\ngreenhouse:acme\n\nLever:beta  # trailing\n", encoding="utf-8")
+            self.assertEqual(sjb.read_boards(good), [("greenhouse", "acme"), ("lever", "beta")])
+            bad = Path(tmp) / "bad.txt"
+            bad.write_text("workday:acme\n", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                sjb.read_boards(bad)
+            with redirect_stderr(io.StringIO()) as err:
+                code, _ = run_quiet(sjb.main, ["--boards", str(bad)])
+            self.assertEqual(code, 2)
+            self.assertIn("expected provider:slug", err.getvalue())
+
+    def test_run_with_fake_fetch(self):
+        responses = {
+            sjb.list_url("greenhouse", "acme"): self.GREENHOUSE,
+            "https://boards-api.greenhouse.io/v1/boards/acme/jobs/11?content=true":
+                {"content": "&lt;p&gt;Requirements: 6+ years of Python&lt;/p&gt;"},
+            sjb.list_url("ashby", "beta"): self.ASHBY,
+        }
+
+        def fetch(url):
+            if url not in responses:
+                raise OSError("404")
+            return responses[url]
+
+        log = io.StringIO()
+        jobs = sjb.run([("greenhouse", "acme"), ("ashby", "beta"), ("lever", "gone")],
+                       sjb.DEFAULT_INCLUDE, sjb.DEFAULT_EXCLUDE, "Pune", set(), True, 0, fetch=fetch, log=log)
+        self.assertEqual([j.title for j in jobs], ["Senior Data Scientist", "Product Analyst"])
+        self.assertEqual(jobs[0].years, "6+ years")
+        self.assertTrue(jobs[1].requirements.startswith("Requirements: 5+ years"))
+        self.assertIn("skipped lever:gone", log.getvalue())
+
+    def test_run_survives_bad_payloads_and_dedupes(self):
+        responses = {
+            sjb.list_url("lever", "odd"): {"ok": False},
+            sjb.list_url("greenhouse", "weird"): {"jobs": "not a list"},
+            sjb.list_url("greenhouse", "acme"): self.GREENHOUSE,
+        }
+        log = io.StringIO()
+        jobs = sjb.run([("lever", "odd"), ("greenhouse", "weird"), ("greenhouse", "acme"), ("greenhouse", "acme")],
+                       sjb.DEFAULT_INCLUDE, sjb.DEFAULT_EXCLUDE, "Pune", None, False, 0,
+                       fetch=responses.__getitem__, log=log)
+        self.assertEqual([j.title for j in jobs], ["Senior Data Scientist"])
+        self.assertIn("skipped lever:odd", log.getvalue())
+        self.assertIn("skipped greenhouse:weird", log.getvalue())
+
+    def test_smartrecruiters_pages_are_merged(self):
+        base = sjb.list_url("smartrecruiters", "Acme")
+        page = lambda start, n: [{"id": str(i), "name": "Data Analyst", "location": {"city": "Pune"}}
+                                 for i in range(start, start + n)]
+        responses = {base: {"totalFound": 135, "content": page(0, 100)},
+                     base + "&offset=100": {"totalFound": 135, "content": page(100, 35)}}
+        data = sjb.fetch_board("smartrecruiters", "Acme", responses.__getitem__)
+        self.assertEqual(len(data["content"]), 135)
+        self.assertEqual(len(sjb.parse_smartrecruiters("Acme", data)), 135)
+
+    def test_fetch_retries_rate_limits(self):
+        import urllib.error
+        from email.message import Message
+        headers = Message()
+        headers["Retry-After"] = "1"
+        limited = urllib.error.HTTPError("u", 429, "Too Many Requests", headers, None)
+        body = io.BytesIO(b'{"jobs": []}')
+        waits = []
+        with unittest.mock.patch("urllib.request.urlopen", side_effect=[limited, body]):
+            self.assertEqual(sjb.fetch_json("https://example.com", sleep=waits.append), {"jobs": []})
+        self.assertEqual(waits, [1.0])
+        not_found = urllib.error.HTTPError("u", 404, "Not Found", Message(), None)
+        with unittest.mock.patch("urllib.request.urlopen", side_effect=[not_found]):
+            with self.assertRaises(urllib.error.HTTPError):
+                sjb.fetch_json("https://example.com", sleep=waits.append)
+
+    def test_main_prints_tab_separated_rows(self):
+        job = sjb.Job("lever", "acme", "Lead\tData Analyst", "Pune", "https://example.com/a", years="5+ years",
+                      requirements="Needs\nSQL")
+        with tempfile.TemporaryDirectory() as tmp:
+            boards = Path(tmp) / "b.txt"
+            boards.write_text("lever:acme\n", encoding="utf-8")
+            with unittest.mock.patch.object(sjb, "run", return_value=[job]), redirect_stderr(io.StringIO()):
+                code, out = run_quiet(sjb.main, ["--boards", str(boards), "--details"])
+        self.assertEqual(code, 0)
+        self.assertEqual(out.strip().split("\t"),
+                         ["lever", "acme", "Lead Data Analyst", "Pune", "", "https://example.com/a", "5+ years", "Needs SQL"])
 
 
 if __name__ == "__main__":

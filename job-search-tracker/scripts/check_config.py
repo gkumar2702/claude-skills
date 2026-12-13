@@ -44,8 +44,12 @@ OPTIONAL_FIELDS = (
     "Calendar",
     "Study notes folder (optional)",
     "Summary limit",
+    "Target titles",
+    "Minimum fit to add",
+    "Job boards file (optional)",
 )
 ID_FIELDS = ("Tracker sheet ID", "Sweep report sheet ID (optional)")
+FIT_RATINGS = ("High", "Medium-High", "Medium", "Medium-Low", "Low")
 
 
 @dataclass
@@ -144,6 +148,14 @@ def problems(config: Config) -> tuple[list[str], list[str]]:
             f"'Most general resume' is {general!r}, which is not a filled row in 'Resume docs' "
             f"({', '.join(filled_docs)})"
         )
+
+    min_fit = config.fields.get("Minimum fit to add", "")
+    if is_filled(min_fit) and min_fit not in FIT_RATINGS:
+        warnings.append(f"'Minimum fit to add' is {min_fit!r}; use one of {', '.join(FIT_RATINGS)}")
+    boards = config.fields.get("Job boards file (optional)", "")
+    if is_filled(boards) and not Path(boards).expanduser().is_file():
+        warnings.append(f"'Job boards file (optional)' points to {boards!r}, which does not exist; "
+                        "copy assets/job-boards.example.txt there or delete the line")
 
     claims = [c for c in config.sections.get("What you may claim", []) if is_filled(c)]
     if not claims:

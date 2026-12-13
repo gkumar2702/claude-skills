@@ -1,17 +1,18 @@
 ---
 name: job-search-tracker
-description: A job-search workflow. Find job roles (links saved in a WhatsApp self chat, LinkedIn, links pasted in chat), check whether each is still open and in the preferred location, add them to a Google Sheet tracker as To Apply, tailor a resume Google Doc for each role, and check Gmail for application status (confirmations, assessments, interviews, rejections) and update the sheet. Use this whenever the user mentions job links, job roles, a "to apply" list, the job tracker, applications, tailoring a resume for a job description, recruiter emails, or asks "any updates on my applications", "check my whatsapp self messages", "check gmail for status", even if they don't name the tracker.
+description: A job-search workflow. Find job roles (links saved in a WhatsApp self chat, links pasted in chat, or a search of LinkedIn, regional portals and company job boards for roles that match the user's resume), check whether each is still open and in the preferred location, add them to a Google Sheet tracker as To Apply, tailor a resume Google Doc for each role, and check Gmail for application status (confirmations, assessments, interviews, rejections) and update the sheet. Use this whenever the user mentions job links, job roles, a "to apply" list, the job tracker, applications, tailoring a resume for a job description, recruiter emails, or asks "find me jobs that match", "any updates on my applications", "check my whatsapp self messages", "check gmail for status", even if they don't name the tracker.
 license: MIT
-compatibility: Needs Google Sheets, Google Drive, Google Docs and Gmail connectors. The WhatsApp sweep and job-page reading need a browser tool such as Claude in Chrome. Scripts need Python 3.9 or later.
+compatibility: Needs Google Sheets, Google Drive, Google Docs and Gmail connectors. The WhatsApp sweep, job pages and portal searches need a browser tool such as Claude in Chrome. Scripts need Python 3.9 or later; the job-board script also needs internet access.
 ---
 
 # Job search tracker
 
-This skill covers four recurring tasks in a job search:
+This skill covers five recurring tasks in a job search:
 
 | Request sounds like | Do | Read first |
 |---|---|---|
 | "check my whatsapp self messages", "sweep my saved jobs" | Find new job links in the WhatsApp self chat, check each one, add the open ones in the preferred location to the tracker | `references/whatsapp-sweep.md`, then `references/tracker.md` |
+| "find new jobs that match me", "look for more roles" | Search LinkedIn, regional portals and company job boards; keep open roles in the preferred locations at or above the requested fit; add them as To Apply | `references/job-discovery.md`, then `references/tracker.md` |
 | A job link or pasted job description, "add this to the tracker" | Read the job page, add a tracker row | `references/tracker.md` |
 | "tailor my resume for this role" | Copy the closest resume Google Doc, rewrite the summary, check the PDF | `references/resume-tailoring.md` |
 | "check gmail for status", "any updates on my applications" | Search Gmail for job emails since the last check, update Status, Next Step and Follow-up in the tracker | `references/gmail-status.md` |
@@ -30,7 +31,8 @@ Several of these often run together ("check whatsapp and add to the to apply lis
 - **Stay factual.** Resume text and fit notes may only claim what is in the config's "may claim" list. If you're not sure the user has used a tool or worked in a domain, ask.
 - **Google Sheets** for any table the user asks for, unless they name another format.
 - **Reminders and calendar.** Deadlines and follow-ups go to the reminder app named in the config. Time-blocked sessions (prep, tests, interviews) go on the calendar. Check for an existing reminder or event before adding one.
-- **No JavaScript on WhatsApp Web.** Read it with page text, scrolling and screenshots only. On job sites, read only the pages the user saved or asked about; don't crawl search results in bulk.
+- **No JavaScript on WhatsApp Web.** Read it with page text, scrolling and screenshots only.
+- **Search job sites only when asked.** Outside a search the user asked for, read only the job pages they saved or named. During a search, send one request at a time and slow down when a site returns rate-limit errors. If a site shows a CAPTCHA, skip it; if it needs a login the user hasn't done, ask the user to log in themselves or skip it. Never solve a CAPTCHA, bypass a block or type the user's password.
 - **The user acts; you prepare.** Don't apply, submit forms, send emails or reply to recruiters unless the user says so in chat. Draft replies in Gmail if asked; the user sends them.
 - **Paste-ready text** (summaries, form answers) goes in plain code blocks, because copying formatted text can add stray characters.
 

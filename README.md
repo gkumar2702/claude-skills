@@ -8,6 +8,7 @@ A [Claude skill](https://platform.claude.com/docs/en/agents-and-tools/agent-skil
 | Task | What happens |
 |---|---|
 | **Find roles** | Reads job links you saved in your WhatsApp self chat (or pasted in chat), opens each one, and checks that it is still open and in your preferred location. |
+| **Search for roles** | On request, searches LinkedIn, a regional portal such as Naukri, and companies' public job boards (Greenhouse, Lever, Ashby, SmartRecruiters) for open roles in your locations, rates each against your resume, and adds only those at or above the fit you ask for. |
 | **Track them** | Adds each role to a Google Sheet with its requirements, a fit rating, matches, gaps and the status `To Apply`. Skips duplicates. |
 | **Tailor resumes** | Copies the closest resume Google Doc, rewrites the summary for the job using only facts you listed, and checks the exported PDF layout. |
 | **Check status** | Searches Gmail for confirmations, assessments, interview invites and rejections since the last check, updates each row, and adds reminders for deadlines. |
@@ -20,8 +21,8 @@ The skill prepares; you act. It does not apply to jobs, submit forms, send email
 
 - Claude Code, or another Claude app with skills enabled
 - Connectors: Google Sheets, Google Drive, Google Docs and Gmail
-- A browser tool for WhatsApp Web and job pages, such as Claude in Chrome (only for finding roles)
-- Python 3.9 or later for the helper scripts
+- A browser tool for WhatsApp Web, job pages and portal searches, such as Claude in Chrome (only for finding and searching roles)
+- Python 3.9 or later for the helper scripts, with internet access for `search_job_boards.py`
 
 ## Install
 
@@ -40,7 +41,7 @@ To update later, pull and copy again. Your config lives outside the skill folder
 make package          # writes dist/job-search-tracker.skill
 ```
 
-Upload the `.skill` file where your app manages skills. An uploaded skill can't read files on your computer, so for this route build a private package that includes your config: put your `config.md` next to `SKILL.md`, run `python3 tools/package_skill.py --include-config`, and don't share that file.
+Upload the `.skill` file where your app manages skills. If your app runs skill scripts in a sandbox without internet access, `search_job_boards.py` can't reach the job boards; the browser-based searches still work. An uploaded skill can't read files on your computer, so for this route build a private package that includes your config: put your `config.md` next to `SKILL.md`, run `python3 tools/package_skill.py --include-config`, and don't share that file.
 
 ## Configure
 
@@ -69,6 +70,7 @@ Create a blank Google Sheet and import [`job-search-tracker/assets/tracker-templ
 Ask in plain words, for example:
 
 - "check my whatsapp self messages and add new jobs to the to apply list"
+- "find 12 open roles that are a high or medium-high match for me"
 - "add this to my tracker: https://www.linkedin.com/jobs/view/1234567890/"
 - "tailor my resume for the Acme data scientist role"
 - "any updates on my applications? check gmail"
@@ -82,15 +84,18 @@ job-search-tracker/            the skill (this folder is what gets installed)
 ├── SKILL.md                   workflow, rules, fit rating, how to finish
 ├── config.example.md          template for your IDs and resume facts
 ├── assets/
-│   └── tracker-template.csv   header row for a new tracker sheet
+│   ├── tracker-template.csv   header row for a new tracker sheet
+│   └── job-boards.example.txt starter list of company job boards
 ├── references/
+│   ├── job-discovery.md       searching portals and job boards, screening, fit
 │   ├── tracker.md             sheet columns, adding rows, reading job pages
 │   ├── whatsapp-sweep.md      reading the self chat
 │   ├── resume-tailoring.md    copy, rewrite the summary, check the PDF
 │   └── gmail-status.md        search queries, status mapping, report
 └── scripts/
     ├── check_config.py        finds the config and reports unfilled fields
-    └── summary_fit.py         checks a summary against a character and line limit
+    ├── summary_fit.py         checks a summary against a character and line limit
+    └── search_job_boards.py   lists roles from public job-board APIs by title and location
 tools/
 ├── validate_skill.py          format, file-reference and privacy checks
 └── package_skill.py           builds dist/job-search-tracker.skill
@@ -114,6 +119,8 @@ Your sheet and doc IDs, email addresses and resume facts stay in your config, wh
 - Reading WhatsApp Web depends on its page layout and on how much history it has loaded; very old messages may need the phone.
 - Some career sites render job descriptions in ways page-text tools can't read; the skill then falls back to screenshots or records "JD not captured".
 - The summary line count from `summary_fit.py` is an estimate. The PDF export is the real check.
+- Searching depends on each site allowing automated reads. Workday career sites and some portals block it; the skill skips those and says so. It never solves CAPTCHAs or logs in for you.
+- Company job-board slugs change when companies switch providers. The script reports boards that fail so you can prune your list.
 
 ## License
 

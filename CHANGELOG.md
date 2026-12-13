@@ -2,6 +2,20 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-13
+
+### Added
+
+- Fifth task, searching for new roles: `references/job-discovery.md` covers LinkedIn search, regional portals (Naukri as the example), company job boards, reading and screening jobs, duplicates, and the report.
+- `scripts/search_job_boards.py`: lists open roles from Greenhouse, Lever, Ashby and SmartRecruiters public APIs, filtered by title and location regexes, with optional years and requirements excerpts. It fetches every SmartRecruiters page, retries HTTP 429 and 5xx (honouring Retry-After), drops duplicate postings, reports boards that fail or return an unexpected response instead of stopping, and takes a skip list of tracker IDs and links that it matches whole (so `11` never hides job `112`).
+- `assets/job-boards.example.txt`: starter list of company boards that returned postings.
+- Optional config fields under "Job discovery": target titles, minimum fit, boards file. `check_config.py` warns when the minimum fit isn't a known rating or the boards file doesn't exist.
+
+### Changed
+
+- The job-site rule now allows a bulk search when the user asks for one, one request at a time. On a CAPTCHA the skill skips the site; on a login wall it asks the user to log in themselves or skips it.
+- README and the skill's compatibility note say the job-board script needs internet access, which some app sandboxes don't allow.
+
 ## [1.0.0] - 2026-12-10
 
 ### Added
@@ -28,5 +42,6 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 - First version of the skill: WhatsApp sweep, tracker rows, resume tailoring and Gmail status check.
 
+[1.1.0]: https://github.com/gkumar2702/job-search-tracker-skill/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/gkumar2702/job-search-tracker-skill/compare/v0.1.0...v1.0.0
 [0.1.0]: https://github.com/gkumar2702/job-search-tracker-skill/releases/tag/v0.1.0

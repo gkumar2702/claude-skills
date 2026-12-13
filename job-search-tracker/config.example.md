@@ -59,6 +59,16 @@ Tools, domains, numbers and projects you can back up in an interview. The skill 
 
 - `<Databricks, Kubernetes, causal inference, recommender systems>`
 
+## Job discovery
+
+Optional. Used when you ask the skill to search for new roles.
+
+- Target titles: `<Senior Data Scientist, Lead Data Analyst, Analytics Manager>`
+- Minimum fit to add: `<Medium-High>`
+- Job boards file (optional): `<~/.config/job-search-tracker/job-boards.txt>`
+
+Start the boards file from `assets/job-boards.example.txt` in the skill folder.
+
 ## Standing preferences
 
 Optional. Anything the skill should always or never do for you, for example:
