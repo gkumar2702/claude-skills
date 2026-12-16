@@ -155,6 +155,32 @@ class ValidateSkillTests(unittest.TestCase):
     def test_repo_skill_is_valid(self):
         self.assertEqual(validate_skill.validate(SKILL_DIR), [])
 
+    def test_every_skill_is_found_and_valid(self):
+        names = [p.name for p in validate_skill.skill_dirs()]
+        self.assertIn("job-search-tracker", names)
+        self.assertIn("talk-less", names)
+        self.assertNotIn("tools", names)
+        self.assertEqual(validate_skill.validate_all(), [])
+
+    def test_validate_all_reports_a_bad_skill_once(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "README.md").write_text("# Skills\n", encoding="utf-8")
+            for name in ("good-skill", "bad-skill"):
+                (root / name).mkdir()
+            (root / "good-skill" / "SKILL.md").write_text(
+                "---\nname: good-skill\ndescription: Fine.\n---\n\nBody\n", encoding="utf-8")
+            (root / "bad-skill" / "SKILL.md").write_text(
+                "---\nname: other-name\ndescription: Fine.\n---\n\nSee `references/missing.md`.\n",
+                encoding="utf-8")
+            (root / "notes").mkdir()  # no SKILL.md, so not a skill
+            with unittest.mock.patch.object(validate_skill, "REPO_ROOT", root):
+                self.assertEqual([p.name for p in validate_skill.skill_dirs(root)], ["bad-skill", "good-skill"])
+                errors = validate_skill.validate_all(root)
+        self.assertEqual(len(errors), 2, errors)
+        self.assertIn("does not match folder 'bad-skill'", errors[0])
+        self.assertIn("missing file `references/missing.md`", errors[1])
+
     def test_frontmatter_parsing(self):
         fields, body = validate_skill.parse_frontmatter('---\nname: x\ndescription: "a: b"\n---\n\nBody\n')
         self.assertEqual(fields, {"name": "x", "description": "a: b"})
@@ -202,6 +228,20 @@ class PackageTests(unittest.TestCase):
         self.assertIn("job-search-tracker/SKILL.md", names)
         self.assertIn("job-search-tracker/scripts/check_config.py", names)
         self.assertNotIn("job-search-tracker/config.md", names)
+
+    def test_package_talk_less(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = package_skill.package(REPO_ROOT / "talk-less", Path(tmp), include_config=False)
+            with zipfile.ZipFile(target) as archive:
+                names = archive.namelist()
+        self.assertEqual(target.name, "talk-less.skill")
+        self.assertEqual(names, ["talk-less/SKILL.md"])
+
+    def test_unknown_skill_name_exits_2(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            code, out = run_quiet(package_skill.main, ["--skill", "no-such-skill", "--out", tmp])
+        self.assertEqual(code, 2)
+        self.assertIn("talk-less", out)
 
 
 class SearchJobBoardsTests(unittest.TestCase):

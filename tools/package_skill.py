@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Package the skill as a .skill file (a zip) for uploading to Claude apps.
+"""Package each skill as a .skill file (a zip) for uploading to Claude apps.
 
 Runs the validator first. Leaves out caches, OS files and evals. Leaves out
 config.md unless --include-config is given: include it only for a private
 upload to your own account, never in a file you share.
 
-Usage: python3 tools/package_skill.py [--include-config] [--out DIR]
+Usage: python3 tools/package_skill.py [--skill NAME] [--include-config] [--out DIR]
+(default: every skill folder in the repo)
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from validate_skill import DEFAULT_SKILL, REPO_ROOT, validate  # noqa: E402
+from validate_skill import REPO_ROOT, skill_dirs, validate, validate_all  # noqa: E402
 
 EXCLUDE_NAMES = {".DS_Store", "__pycache__", ".pytest_cache"}
 EXCLUDE_ROOT_DIRS = {"evals"}
@@ -47,22 +48,33 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--include-config", action="store_true",
                         help="include config.md (private uploads only)")
+    parser.add_argument("--skill", help="package only this skill folder (default: all)")
     parser.add_argument("--out", default=str(REPO_ROOT / "dist"), help="output folder (default dist/)")
     args = parser.parse_args(argv)
 
-    errors = validate(DEFAULT_SKILL)
+    if args.skill:
+        skills = [REPO_ROOT / args.skill]
+        if not (skills[0] / "SKILL.md").is_file():
+            known = ", ".join(p.name for p in skill_dirs())
+            print(f"ERROR: no skill folder named {args.skill!r} (known: {known})")
+            return 2
+        errors = validate(skills[0])
+    else:
+        skills = skill_dirs()
+        errors = validate_all()
     if errors:
         for message in errors:
             print(f"ERROR: {message}")
         print("Fix the problems above before packaging.")
         return 1
 
-    target = package(DEFAULT_SKILL, Path(args.out), args.include_config)
-    with zipfile.ZipFile(target) as archive:
-        names = archive.namelist()
-    print(f"Wrote {target} ({len(names)} files)")
-    for name in names:
-        print(f"  {name}")
+    for skill_dir in skills:
+        target = package(skill_dir, Path(args.out), args.include_config)
+        with zipfile.ZipFile(target) as archive:
+            names = archive.namelist()
+        print(f"Wrote {target} ({len(names)} files)")
+        for name in names:
+            print(f"  {name}")
     return 0
 
 

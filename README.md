@@ -13,6 +13,8 @@ A [Claude skill](https://platform.claude.com/docs/en/agents-and-tools/agent-skil
 | **Tailor resumes** | Copies the closest resume Google Doc, rewrites the summary for the job using only facts you listed, and checks the exported PDF layout. |
 | **Check status** | Searches Gmail for confirmations, assessments, interview invites and rejections since the last check, updates each row, and adds reminders for deadlines. |
 
+The repo also holds a second, smaller skill, [`talk-less`](#talk-less), for working near a usage limit.
+
 ## What it will not do
 
 The skill prepares; you act. It does not apply to jobs, submit forms, send emails or reply to recruiters unless you tell it to in the chat. Resume text and fit notes use only the facts you list in your config, so it can't invent experience.
@@ -38,7 +40,7 @@ To update later, pull and copy again. Your config lives outside the skill folder
 ### Claude apps (upload)
 
 ```bash
-make package          # writes dist/job-search-tracker.skill
+make package          # writes dist/job-search-tracker.skill and dist/talk-less.skill
 ```
 
 Upload the `.skill` file where your app manages skills. If your app runs skill scripts in a sandbox without internet access, `search_job_boards.py` can't reach the job boards; the browser-based searches still work. An uploaded skill can't read files on your computer, so for this route build a private package that includes your config: put your `config.md` next to `SKILL.md`, run `python3 tools/package_skill.py --include-config`, and don't share that file.
@@ -77,6 +79,22 @@ Ask in plain words, for example:
 
 The skill reads the config, does the work, re-reads what it wrote, and replies with a short table of changes, what it skipped and why, and any decision it needs from you.
 
+## talk-less
+
+A small skill for when you are close to a usage or token limit. It switches the rest of the session into a low-budget mode: replies carry only the work (no preamble, recap, praise, apologies or Markdown formatting), and tool use stays small (searches before reads, line ranges instead of whole files, trimmed command output, no re-reading unchanged files, no subagents). In an agentic session most usage comes from context that is re-sent every turn, so the tool-use rules save more than the reply rules.
+
+It starts when you run `/talk-less` or say something like "10% left", "about to hit my limit" or "save tokens". A one-off "keep it short" does not start it. Say "back to normal" to end it. Brevity never overrides safety: it still asks before destructive actions and still reports failures.
+
+Install it the same way as the main skill:
+
+```bash
+cp -r job-search-tracker-skill/talk-less ~/.claude/skills/
+```
+
+or upload `dist/talk-less.skill` after `make package`.
+
+It is adapted from a prompt shown in an Instagram reel; [`talk-less/SKILL.md`](talk-less/SKILL.md) keeps the original text and notes what changed.
+
 ## Repository layout
 
 ```text
@@ -96,9 +114,11 @@ job-search-tracker/            the skill (this folder is what gets installed)
     ├── check_config.py        finds the config and reports unfilled fields
     ├── summary_fit.py         checks a summary against a character and line limit
     └── search_job_boards.py   lists roles from public job-board APIs by title and location
+talk-less/
+└── SKILL.md                   low-budget mode rules (no scripts)
 tools/
-├── validate_skill.py          format, file-reference and privacy checks
-└── package_skill.py           builds dist/job-search-tracker.skill
+├── validate_skill.py          format, file-reference and privacy checks for every skill folder
+└── package_skill.py           builds dist/<skill>.skill for every skill folder
 tests/                         unit tests for scripts and tools
 ```
 
@@ -108,7 +128,7 @@ tests/                         unit tests for scripts and tools
 make check      # validate + unit tests + package, the same as CI
 ```
 
-`tools/validate_skill.py` checks the skill's frontmatter against the skill format limits, that every file the docs mention exists, and that no personal data (email addresses, Google file IDs, phone numbers, a committed `config.md`) is in the repo. See [CONTRIBUTING.md](CONTRIBUTING.md).
+`tools/validate_skill.py` treats every top-level folder with a `SKILL.md` as a skill. It checks each skill's frontmatter against the skill format limits, that every file the docs mention exists, and that no personal data (email addresses, Google file IDs, phone numbers, a committed `config.md`) is in the repo. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Privacy
 

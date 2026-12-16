@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Validate the skill folder before committing or packaging.
+"""Validate the skill folders before committing or packaging.
+
+A skill folder is any top-level folder of the repo that holds a SKILL.md.
 
 Checks:
   * exactly one SKILL.md, with valid frontmatter (allowed keys, kebab-case
@@ -10,7 +12,7 @@ Checks:
   * no personal data in tracked files: real email addresses, Google file IDs,
     phone numbers, or a config.md inside the skill folder
 
-Usage: python3 tools/validate_skill.py [SKILL_DIR]   (default: job-search-tracker)
+Usage: python3 tools/validate_skill.py [SKILL_DIR]   (default: every skill folder)
 Exit code 0 = valid, 1 = problems found.
 """
 
@@ -22,7 +24,6 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_SKILL = REPO_ROOT / "job-search-tracker"
 
 ALLOWED_KEYS = {"name", "description", "license", "allowed-tools", "metadata", "compatibility"}
 MAX_NAME = 64
@@ -161,7 +162,14 @@ def check_privacy(skill_dir: Path, files: list[Path], errors: list[str]) -> None
                 errors.append(f"{rel}:{number}: looks like a phone number")
 
 
-def validate(skill_dir: Path) -> list[str]:
+def skill_dirs(root: Path = REPO_ROOT) -> list[Path]:
+    """Top-level folders that hold a SKILL.md, sorted by name."""
+    return sorted(p for p in root.iterdir()
+                  if p.is_dir() and not p.name.startswith(".") and (p / "SKILL.md").is_file())
+
+
+def validate_skill_dir(skill_dir: Path, files: list[Path]) -> list[str]:
+    """Format and file-reference checks for one skill folder."""
     errors: list[str] = []
     skill_md_files = list(skill_dir.rglob("SKILL.md"))
     if skill_md_files != [skill_dir / "SKILL.md"]:
@@ -169,24 +177,51 @@ def validate(skill_dir: Path) -> list[str]:
                       f"found {len(skill_md_files)}")
         if not (skill_dir / "SKILL.md").exists():
             return errors
-    files = tracked_files(REPO_ROOT)
     skill_files = [f for f in files if skill_dir in f.parents]
     check_frontmatter(skill_dir, errors)
-    check_references(skill_dir, skill_files + [REPO_ROOT / "README.md"], errors)
+    check_references(skill_dir, skill_files, errors)
+    return errors
+
+
+def validate_all(root: Path = REPO_ROOT) -> list[str]:
+    """Check every skill folder, the README's links, and the whole repo for personal data."""
+    files = tracked_files(root)
+    errors: list[str] = []
+    skills = skill_dirs(root)
+    if not skills:
+        errors.append("no skill folders found (a top-level folder with a SKILL.md)")
+    for skill_dir in skills:
+        errors += validate_skill_dir(skill_dir, files)
+        check_privacy(skill_dir, files, errors)
+    check_references(root, [root / "README.md"], errors)
+    # check_privacy scans the whole repo once per skill; report each problem once.
+    return list(dict.fromkeys(errors))
+
+
+def validate(skill_dir: Path) -> list[str]:
+    """Check one skill folder, plus the README's links and the repo for personal data."""
+    files = tracked_files(REPO_ROOT)
+    errors = validate_skill_dir(skill_dir, files)
+    if not (skill_dir / "SKILL.md").exists():
+        return errors
+    check_references(skill_dir, [REPO_ROOT / "README.md"], errors)
     check_privacy(skill_dir, files, errors)
     return errors
 
 
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
-    skill_dir = Path(argv[0]).resolve() if argv else DEFAULT_SKILL
-    errors = validate(skill_dir)
+    if argv:
+        skill_dir = Path(argv[0]).resolve()
+        errors, names = validate(skill_dir), [skill_dir.name]
+    else:
+        errors, names = validate_all(), [p.name for p in skill_dirs()]
     for message in errors:
         print(f"ERROR: {message}")
     if errors:
         print(f"{len(errors)} problem(s) found.")
         return 1
-    print(f"OK: {skill_dir.name} is valid.")
+    print(f"OK: {', '.join(names)} valid.")
     return 0
 
 
