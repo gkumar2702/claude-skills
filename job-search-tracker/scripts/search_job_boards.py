@@ -44,7 +44,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-USER_AGENT = "job-search-tracker-skill/1.1 (+https://github.com/gkumar2702/job-search-tracker-skill)"
+USER_AGENT = "job-search-tracker/1.1 (+https://github.com/gkumar2702/claude-skills)"
 PROVIDERS = ("greenhouse", "lever", "ashby", "smartrecruiters")
 SMARTRECRUITERS_PAGE = 100
 MAX_PAGES = 20  # 2,000 postings per SmartRecruiters company is plenty for one search
