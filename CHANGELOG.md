@@ -53,6 +53,6 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 - First version of the skill: WhatsApp sweep, tracker rows, resume tailoring and Gmail status check.
 
-[1.1.0]: https://github.com/gkumar2702/job-search-tracker-skill/compare/v1.0.0...v1.1.0
-[1.0.0]: https://github.com/gkumar2702/job-search-tracker-skill/compare/v0.1.0...v1.0.0
-[0.1.0]: https://github.com/gkumar2702/job-search-tracker-skill/releases/tag/v0.1.0
+[1.1.0]: https://github.com/gkumar2702/claude-skills/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/gkumar2702/claude-skills/compare/v0.1.0...v1.0.0
+[0.1.0]: https://github.com/gkumar2702/claude-skills/releases/tag/v0.1.0

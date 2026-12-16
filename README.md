@@ -1,9 +1,20 @@
-# job-search-tracker
+# claude-skills
 
-[![CI](https://github.com/gkumar2702/job-search-tracker-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/gkumar2702/job-search-tracker-skill/actions/workflows/ci.yml)
+[![CI](https://github.com/gkumar2702/claude-skills/actions/workflows/ci.yml/badge.svg)](https://github.com/gkumar2702/claude-skills/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-A [Claude skill](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview) that runs the repetitive parts of a job search, using your Google Sheets, Docs, Drive and Gmail:
+[Claude skills](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview), one folder each:
+
+| Skill | What it does |
+|---|---|
+| [`job-search-tracker`](#job-search-tracker) | Finds job roles, tracks them in a Google Sheet, tailors resume Google Docs and checks Gmail for application status. |
+| [`talk-less`](#talk-less) | Switches a session into a low-token mode when you are close to a usage limit. |
+
+Install a skill in Claude Code by copying its folder into `~/.claude/skills/`, or run `make package` and upload `dist/<skill>.skill` in a Claude app.
+
+## job-search-tracker
+
+A skill that runs the repetitive parts of a job search, using your Google Sheets, Docs, Drive and Gmail:
 
 | Task | What happens |
 |---|---|
@@ -13,31 +24,29 @@ A [Claude skill](https://platform.claude.com/docs/en/agents-and-tools/agent-skil
 | **Tailor resumes** | Copies the closest resume Google Doc, rewrites the summary for the job using only facts you listed, and checks the exported PDF layout. |
 | **Check status** | Searches Gmail for confirmations, assessments, interview invites and rejections since the last check, updates each row, and adds reminders for deadlines. |
 
-The repo also holds a second, smaller skill, [`talk-less`](#talk-less), for working near a usage limit.
-
-## What it will not do
+### What it will not do
 
 The skill prepares; you act. It does not apply to jobs, submit forms, send emails or reply to recruiters unless you tell it to in the chat. Resume text and fit notes use only the facts you list in your config, so it can't invent experience.
 
-## Requirements
+### Requirements
 
 - Claude Code, or another Claude app with skills enabled
 - Connectors: Google Sheets, Google Drive, Google Docs and Gmail
 - A browser tool for WhatsApp Web, job pages and portal searches, such as Claude in Chrome (only for finding and searching roles)
 - Python 3.9 or later for the helper scripts, with internet access for `search_job_boards.py`
 
-## Install
+### Install
 
-### Claude Code
+#### Claude Code
 
 ```bash
-git clone https://github.com/gkumar2702/job-search-tracker-skill.git
-cp -r job-search-tracker-skill/job-search-tracker ~/.claude/skills/
+git clone https://github.com/gkumar2702/claude-skills.git
+cp -r claude-skills/job-search-tracker ~/.claude/skills/
 ```
 
 To update later, pull and copy again. Your config lives outside the skill folder, so updating doesn't touch it.
 
-### Claude apps (upload)
+#### Claude apps (upload)
 
 ```bash
 make package          # writes dist/job-search-tracker.skill and dist/talk-less.skill
@@ -45,7 +54,7 @@ make package          # writes dist/job-search-tracker.skill and dist/talk-less.
 
 Upload the `.skill` file where your app manages skills. If your app runs skill scripts in a sandbox without internet access, `search_job_boards.py` can't reach the job boards; the browser-based searches still work. An uploaded skill can't read files on your computer, so for this route build a private package that includes your config: put your `config.md` next to `SKILL.md`, run `python3 tools/package_skill.py --include-config`, and don't share that file.
 
-## Configure
+### Configure
 
 1. Create your config from the template:
 
@@ -63,11 +72,11 @@ Upload the `.skill` file where your app manages skills. If your app runs skill s
 
    It lists anything still unfilled and exits non-zero until the required fields are set. To keep the config somewhere else, set `JOB_SEARCH_CONFIG` to its path.
 
-### Tracker sheet
+#### Tracker sheet
 
 Create a blank Google Sheet and import [`job-search-tracker/assets/tracker-template.csv`](job-search-tracker/assets/tracker-template.csv) (File > Import > Replace current sheet). Rename the tab to `Applications`, or to the tab name in your config. Then add a dropdown on the Status column (M) with these values: To Apply, Applied, Referred, Screening, Interviewing, Offer, Rejected, Withdrawn, On Hold.
 
-## Use
+### Use
 
 Ask in plain words, for example:
 
@@ -79,6 +88,18 @@ Ask in plain words, for example:
 
 The skill reads the config, does the work, re-reads what it wrote, and replies with a short table of changes, what it skipped and why, and any decision it needs from you.
 
+### Privacy
+
+Your sheet and doc IDs, email addresses and resume facts stay in your config, which is outside the repo or git-ignored. The skill reads your Gmail and WhatsApp only when you ask, and only through the connectors and browser you have authorized.
+
+### Limitations
+
+- Reading WhatsApp Web depends on its page layout and on how much history it has loaded; very old messages may need the phone.
+- Some career sites render job descriptions in ways page-text tools can't read; the skill then falls back to screenshots or records "JD not captured".
+- The summary line count from `summary_fit.py` is an estimate. The PDF export is the real check.
+- Searching depends on each site allowing automated reads. Workday career sites and some portals block it; the skill skips those and says so. It never solves CAPTCHAs or logs in for you.
+- Company job-board slugs change when companies switch providers. The script reports boards that fail so you can prune your list.
+
 ## talk-less
 
 A small skill for when you are close to a usage or token limit. It switches the rest of the session into a low-budget mode: replies carry only the work (no preamble, recap, praise, apologies or Markdown formatting), and tool use stays small (searches before reads, line ranges instead of whole files, trimmed command output, no re-reading unchanged files, no subagents). In an agentic session most usage comes from context that is re-sent every turn, so the tool-use rules save more than the reply rules.
@@ -88,7 +109,7 @@ It starts when you run `/talk-less` or say something like "10% left", "about to 
 Install it the same way as the main skill:
 
 ```bash
-cp -r job-search-tracker-skill/talk-less ~/.claude/skills/
+cp -r claude-skills/talk-less ~/.claude/skills/
 ```
 
 or upload `dist/talk-less.skill` after `make package`.
@@ -129,18 +150,6 @@ make check      # validate + unit tests + package, the same as CI
 ```
 
 `tools/validate_skill.py` treats every top-level folder with a `SKILL.md` as a skill. It checks each skill's frontmatter against the skill format limits, that every file the docs mention exists, and that no personal data (email addresses, Google file IDs, phone numbers, a committed `config.md`) is in the repo. See [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Privacy
-
-Your sheet and doc IDs, email addresses and resume facts stay in your config, which is outside the repo or git-ignored. The skill reads your Gmail and WhatsApp only when you ask, and only through the connectors and browser you have authorized.
-
-## Limitations
-
-- Reading WhatsApp Web depends on its page layout and on how much history it has loaded; very old messages may need the phone.
-- Some career sites render job descriptions in ways page-text tools can't read; the skill then falls back to screenshots or records "JD not captured".
-- The summary line count from `summary_fit.py` is an estimate. The PDF export is the real check.
-- Searching depends on each site allowing automated reads. Workday career sites and some portals block it; the skill skips those and says so. It never solves CAPTCHAs or logs in for you.
-- Company job-board slugs change when companies switch providers. The script reports boards that fail so you can prune your list.
 
 ## License
 
