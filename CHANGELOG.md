@@ -2,7 +2,7 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.2.0] - 2026-12-16
 
 ### Added
 
@@ -12,6 +12,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 - `tools/validate_skill.py` validates every top-level folder that holds a `SKILL.md`, checks the README's links once, and reports each privacy problem once. Passing a folder still validates just that skill.
 - `tools/package_skill.py` builds a `.skill` file for every skill, or one skill with `--skill NAME`, and exits 2 on an unknown name.
+- The repo is renamed from `job-search-tracker-skill` to `claude-skills`. The README opens with a table of the skills and groups each skill's sections under its own heading. Old GitHub URLs redirect.
 
 ## [1.1.0] - 2026-12-13
 
@@ -53,6 +54,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 - First version of the skill: WhatsApp sweep, tracker rows, resume tailoring and Gmail status check.
 
+[1.2.0]: https://github.com/gkumar2702/claude-skills/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/gkumar2702/claude-skills/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/gkumar2702/claude-skills/compare/v0.1.0...v1.0.0
 [0.1.0]: https://github.com/gkumar2702/claude-skills/releases/tag/v0.1.0
