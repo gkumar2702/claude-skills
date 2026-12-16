@@ -13,7 +13,7 @@ validate:
 test:
 	$(PYTHON) -m unittest discover -s tests -v
 
-## package: build dist/job-search-tracker.skill (without config.md)
+## package: build dist/<skill>.skill for every skill folder (without config.md)
 package:
 	$(PYTHON) tools/package_skill.py
 

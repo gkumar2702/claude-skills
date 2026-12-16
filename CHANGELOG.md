@@ -2,6 +2,17 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `talk-less` skill: a low-budget mode for sessions near a usage limit. It cuts reply text (no preamble, recap, praise, apologies or Markdown) and context use (targeted reads, trimmed command output, no re-reading unchanged files, no subagents), resumes cut-off replies from the last complete line, and keeps safety checks.
+
+### Changed
+
+- `tools/validate_skill.py` validates every top-level folder that holds a `SKILL.md`, checks the README's links once, and reports each privacy problem once. Passing a folder still validates just that skill.
+- `tools/package_skill.py` builds a `.skill` file for every skill, or one skill with `--skill NAME`, and exits 2 on an unknown name.
+
 ## [1.1.0] - 2026-12-13
 
 ### Added
