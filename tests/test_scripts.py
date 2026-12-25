@@ -159,6 +159,7 @@ class ValidateSkillTests(unittest.TestCase):
         names = [p.name for p in validate_skill.skill_dirs()]
         self.assertIn("job-search-tracker", names)
         self.assertIn("talk-less", names)
+        self.assertIn("full-power", names)
         self.assertNotIn("tools", names)
         self.assertEqual(validate_skill.validate_all(), [])
 
@@ -229,13 +230,14 @@ class PackageTests(unittest.TestCase):
         self.assertIn("job-search-tracker/scripts/check_config.py", names)
         self.assertNotIn("job-search-tracker/config.md", names)
 
-    def test_package_talk_less(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            target = package_skill.package(REPO_ROOT / "talk-less", Path(tmp), include_config=False)
-            with zipfile.ZipFile(target) as archive:
-                names = archive.namelist()
-        self.assertEqual(target.name, "talk-less.skill")
-        self.assertEqual(names, ["talk-less/SKILL.md"])
+    def test_package_skills_without_scripts(self):
+        for name in ("talk-less", "full-power"):
+            with self.subTest(skill=name), tempfile.TemporaryDirectory() as tmp:
+                target = package_skill.package(REPO_ROOT / name, Path(tmp), include_config=False)
+                with zipfile.ZipFile(target) as zf:
+                    names = zf.namelist()
+                self.assertEqual(target.name, f"{name}.skill")
+                self.assertEqual(names, [f"{name}/SKILL.md"])
 
     def test_unknown_skill_name_exits_2(self):
         with tempfile.TemporaryDirectory() as tmp:

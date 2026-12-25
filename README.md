@@ -9,6 +9,7 @@
 |---|---|
 | [`job-search-tracker`](#job-search-tracker) | Finds job roles, tracks them in a Google Sheet, tailors resume Google Docs and checks Gmail for application status. |
 | [`talk-less`](#talk-less) | Switches a session into a low-token mode when you are close to a usage limit. |
+| [`full-power`](#full-power) | Runs one large task with parallel agents and independent checks when you have usage to spare. |
 
 Install a skill in Claude Code by copying its folder into `~/.claude/skills/`, or run `make package` and upload `dist/<skill>.skill` in a Claude app.
 
@@ -49,7 +50,7 @@ To update later, pull and copy again. Your config lives outside the skill folder
 #### Claude apps (upload)
 
 ```bash
-make package          # writes dist/job-search-tracker.skill and dist/talk-less.skill
+make package          # writes one dist/<skill>.skill file per skill
 ```
 
 Upload the `.skill` file where your app manages skills. If your app runs skill scripts in a sandbox without internet access, `search_job_boards.py` can't reach the job boards; the browser-based searches still work. An uploaded skill can't read files on your computer, so for this route build a private package that includes your config: put your `config.md` next to `SKILL.md`, run `python3 tools/package_skill.py --include-config`, and don't share that file.
@@ -116,6 +117,26 @@ or upload `dist/talk-less.skill` after `make package`.
 
 It is adapted from a prompt shown in an Instagram reel; [`talk-less/SKILL.md`](talk-less/SKILL.md) keeps the original text and notes what changed.
 
+## full-power
+
+The opposite of `talk-less`: a mode for finishing one large task when you have more usage than normal. It splits the work across parallel agents (one per independent part, up to 4 at once), has a different agent check each result, and keeps going without asking whether to continue.
+
+Run `/full-power <task>`, or say something like "use as many agents as you need" or "use my 2x limit on this". Without a task, it suggests up to three and waits for you to choose. It stops when the task is finished, even if usage is left.
+
+- **Approval:** the skill tells Claude not to send, submit, commit, push, publish, pay for or delete anything without your approval. Claude prepares those actions and asks for them together at the end. These are instructions, not a technical block, so keep your permission settings on.
+- **Resuming:** progress notes go to `~/full-power-notes/` unless you name another place, so a new session can continue after a usage reset. Delete old notes when you no longer need them.
+- **Your computer:** it runs at most 2 heavy processes at once, or 1 on a machine with 8 GB of memory or less.
+
+Parallel agents use your limit much faster than a single conversation, so it is a poor fit for small tasks. It works best in Claude Code; in an app without agents, it does the parts one after another.
+
+```bash
+cp -r claude-skills/full-power ~/.claude/skills/
+```
+
+or upload `dist/full-power.skill` after `make package`.
+
+It is adapted from a joke prompt in an Instagram reel; [`full-power/SKILL.md`](full-power/SKILL.md) notes what was kept and changed.
+
 ## Repository layout
 
 ```text
@@ -137,6 +158,8 @@ job-search-tracker/            the skill (this folder is what gets installed)
     └── search_job_boards.py   lists roles from public job-board APIs by title and location
 talk-less/
 └── SKILL.md                   low-budget mode rules (no scripts)
+full-power/
+└── SKILL.md                   high-budget mode rules (no scripts)
 tools/
 ├── validate_skill.py          format, file-reference and privacy checks for every skill folder
 └── package_skill.py           builds dist/<skill>.skill for every skill folder

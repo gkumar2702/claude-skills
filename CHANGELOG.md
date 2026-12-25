@@ -2,6 +2,12 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `full-power` skill: a high-budget mode for one large task. It runs one agent per independent part, has a different agent check each result, continues without check-ins, keeps notes that a new session can resume from, limits heavy processes, and holds outward-facing or irreversible actions for approval.
+
 ## [1.2.0] - 2026-12-16
 
 ### Added
