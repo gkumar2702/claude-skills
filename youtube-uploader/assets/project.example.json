@@ -1,0 +1,15 @@
+{
+  "category": "27",
+  "language": "en",
+  "made_for_kids": null,
+  "realistic_ai_content": null,
+  "paid_promotion": null,
+  "videos": {
+    "1": {
+      "text": "~/Videos/talk/youtube.md",
+      "video": "~/Videos/talk/talk.mp4",
+      "subtitles": "~/Videos/talk/talk.srt",
+      "thumbnail": "~/Videos/talk/thumbnail.png"
+    }
+  }
+}

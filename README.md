@@ -10,8 +10,9 @@
 | [`job-search-tracker`](#job-search-tracker) | Finds job roles, tracks them in a Google Sheet, tailors resume Google Docs and checks Gmail for application status. |
 | [`talk-less`](#talk-less) | Switches a session into a low-token mode when you are close to a usage limit. |
 | [`full-power`](#full-power) | Runs one large task with parallel agents and independent checks when you have usage to spare. |
+| [`youtube-uploader`](#youtube-uploader) | Uploads videos to your YouTube channel with title, description, tags, subtitles and thumbnail, then checks and publishes them. |
 
-Install a skill in Claude Code by copying its folder into `~/.claude/skills/`, or run `make package` and upload `dist/<skill>.skill` in a Claude app.
+Install a skill in Claude Code by copying its folder into `~/.claude/skills/`, or run `make package` and upload `dist/<skill>.skill` in a Claude app. `youtube-uploader` works only in Claude Code, because it needs your video files and a browser sign-in on your computer.
 
 ## job-search-tracker
 
@@ -137,6 +138,59 @@ or upload `dist/full-power.skill` after `make package`.
 
 It is adapted from a joke prompt in an Instagram reel; [`full-power/SKILL.md`](full-power/SKILL.md) notes what was kept and changed.
 
+## youtube-uploader
+
+Uploads video files from your computer to your own YouTube channel through the official YouTube Data API. Claude runs one Python script that does the work.
+
+| Task | What happens |
+|---|---|
+| **Check** | Checks titles, descriptions, tags, chapters, subtitles and thumbnails against YouTube's limits before anything is sent. |
+| **Upload** | Uploads each video as private, with its subtitles and thumbnail. An interrupted upload continues where it stopped. |
+| **Verify** | Compares the title, description, tags, length, subtitles and thumbnail on YouTube with your files. |
+| **Publish** | Changes a video to unlisted, public or private. |
+| **Correct** | Shows the difference, then replaces the title, description and tags of an uploaded video. |
+| **Playlist and links** | Adds the videos to a playlist in order, and lists their addresses. |
+
+### What it will not do
+
+It does not delete videos or change videos outside your project file. A changing command only prints its plan unless it has `--yes`, and the skill tells Claude to add `--yes` only after you agree. Approval to upload is not approval to publish. These are instructions, not a technical block; [`setup.md`](youtube-uploader/references/setup.md) has permission rules that make Claude Code ask you each time.
+
+You decide the three statements made to YouTube in your name: made for kids, realistic AI content and paid promotion.
+
+### Requirements
+
+- Claude Code on macOS or Linux
+- Python 3.9 or later, and `ffprobe` (part of ffmpeg)
+- A YouTube channel, and your own Google Cloud project with the YouTube Data API enabled
+
+### Install
+
+```bash
+cp -r claude-skills/youtube-uploader ~/.claude/skills/
+```
+
+Then follow [`setup.md`](youtube-uploader/references/setup.md) once to create your Google key and sign in. While your Google project is in test mode, you have to sign in again every 7 days.
+
+### Use
+
+- "upload talk.mp4 to my YouTube channel"
+- "check the videos in my course project before we upload them"
+- "make video 1 public"
+- "fix the typo in the description of video 2"
+
+### Privacy
+
+Your Google key, sign-in and upload progress stay in `~/.config/youtube-uploader`, outside this repo. The script sends the sign-in only to Google. Don't share `client.json` or `token.json`. `logout` withdraws the access. Use of the API is subject to the [YouTube Terms of Service](https://www.youtube.com/t/terms) and the [Google Privacy Policy](https://policies.google.com/privacy).
+
+### Limitations
+
+- YouTube limits how many videos a channel can upload in a day, and the API has a daily quota.
+- A video file can't be replaced at the same address. Upload it again as a new video.
+- The subtitles are one `.srt` file per video, in the language of the project.
+- Changed subtitles or thumbnails are reported, not sent again. Replace them in YouTube Studio, then tell Claude.
+- It stops if the channel already has a video with the same title.
+- Check the AI content and paid promotion statements in YouTube Studio; the script does not compare them.
+
 ## Repository layout
 
 ```text
@@ -160,6 +214,17 @@ talk-less/
 └── SKILL.md                   low-budget mode rules (no scripts)
 full-power/
 └── SKILL.md                   high-budget mode rules (no scripts)
+youtube-uploader/
+├── SKILL.md                   commands, approval rules, steps, what to do on errors
+├── assets/
+│   ├── project.example.json   template for a project: list of videos and settings
+│   └── video.example.md       template for title, description and tags
+├── references/
+│   └── setup.md               requirements, Google key, sign-in, permission rules, limits
+└── scripts/
+    ├── youtube_upload.py      the commands; the only script to run
+    ├── google_client.py       sign-in, requests, resumable upload
+    └── video_files.py         project files and offline checks
 tools/
 ├── validate_skill.py          format, file-reference and privacy checks for every skill folder
 └── package_skill.py           builds dist/<skill>.skill for every skill folder
@@ -172,7 +237,7 @@ tests/                         unit tests for scripts and tools
 make check      # validate + unit tests + package, the same as CI
 ```
 
-`tools/validate_skill.py` treats every top-level folder with a `SKILL.md` as a skill. It checks each skill's frontmatter against the skill format limits, that every file the docs mention exists, and that no personal data (email addresses, Google file IDs, phone numbers, a committed `config.md`) is in the repo. See [CONTRIBUTING.md](CONTRIBUTING.md).
+`tools/validate_skill.py` treats every top-level folder with a `SKILL.md` as a skill. It checks each skill's frontmatter against the skill format limits, that every file the docs mention exists, and that no personal data (email addresses, Google file IDs, phone numbers, Google keys, home folders with a user name, a committed `config.md`) is in the repo. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

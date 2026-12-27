@@ -1,6 +1,12 @@
 # Personal config: never commit
 job-search-tracker/config.md
 
+# Google sign-in files and upload progress: never commit
+client.json
+client_secret*.json
+token.json
+state.json
+
 # Build output
 dist/
 
