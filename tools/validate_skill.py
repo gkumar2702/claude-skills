@@ -10,7 +10,8 @@ Checks:
   * SKILL.md body under 500 lines
   * every file path mentioned in backticks or Markdown links exists
   * no personal data in tracked files: real email addresses, Google file IDs,
-    phone numbers, or a config.md inside the skill folder
+    phone numbers, Google keys, home folders with a user name, or a config.md
+    inside the skill folder
 
 Usage: python3 tools/validate_skill.py [SKILL_DIR]   (default: every skill folder)
 Exit code 0 = valid, 1 = problems found.
@@ -45,6 +46,9 @@ ALLOWED_EMAILS = {
 }
 GOOGLE_ID = re.compile(r"(?<![A-Za-z0-9_-])1[A-Za-z0-9_-]{32,43}(?![A-Za-z0-9_-])")
 PHONE = re.compile(r"\+\d{1,3}[\s-]?\d{5}[\s-]?\d{5}|\+\d{11,13}\b")
+
+GOOGLE_KEY = re.compile(r"GOCSPX-[A-Za-z0-9_-]{10,}|ya29\.[A-Za-z0-9_-]{10,}|AIza[A-Za-z0-9_-]{30,}")
+HOME_FOLDER = re.compile(r"/(?:Users|home)/(?!you/|name/|user/|runner/)[A-Za-z0-9._-]+/")
 
 
 def parse_frontmatter(text: str) -> tuple[dict[str, str], str] | None:
@@ -160,6 +164,10 @@ def check_privacy(skill_dir: Path, files: list[Path], errors: list[str]) -> None
                 errors.append(f"{rel}:{number}: looks like a Google file ID (use a placeholder)")
             if PHONE.search(line):
                 errors.append(f"{rel}:{number}: looks like a phone number")
+            if GOOGLE_KEY.search(line):
+                errors.append(f"{rel}:{number}: looks like a Google key or access token")
+            if HOME_FOLDER.search(line):
+                errors.append(f"{rel}:{number}: home folder with a user name (use ~ or /home/you/)")
 
 
 def skill_dirs(root: Path = REPO_ROOT) -> list[Path]:

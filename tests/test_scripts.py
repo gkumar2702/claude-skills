@@ -160,6 +160,7 @@ class ValidateSkillTests(unittest.TestCase):
         self.assertIn("job-search-tracker", names)
         self.assertIn("talk-less", names)
         self.assertIn("full-power", names)
+        self.assertIn("youtube-uploader", names)
         self.assertNotIn("tools", names)
         self.assertEqual(validate_skill.validate_all(), [])
 
@@ -197,6 +198,11 @@ class ValidateSkillTests(unittest.TestCase):
         plus = "+"
         self.assertTrue(validate_skill.PHONE.search(f"call {plus}91 98765 43210"))
         self.assertTrue(validate_skill.PHONE.search(f"{plus}919876543210"))
+        for start in ("GOCSPX" + "-", "ya29" + ".", "AI" + "za"):
+            self.assertTrue(validate_skill.GOOGLE_KEY.search(start + "x" * 35))
+        home = "/Users" + "/"
+        self.assertTrue(validate_skill.HOME_FOLDER.search(home + "alex/videos"))
+        self.assertFalse(validate_skill.HOME_FOLDER.search(home + "you/videos"))
 
     def test_bad_frontmatter_is_reported(self):
         with tempfile.TemporaryDirectory(dir=REPO_ROOT) as tmp:
@@ -220,6 +226,9 @@ class PackageTests(unittest.TestCase):
         self.assertFalse(package_skill.included(Path("scripts/__pycache__/x.pyc"), False))
         self.assertFalse(package_skill.included(Path("evals/case/prompt.md"), False))
         self.assertTrue(package_skill.included(Path("references/tracker.md"), False))
+        for name in ("client.json", "client_secret_123.json", "token.json", "state.json"):
+            self.assertFalse(package_skill.included(Path(name), include_config=True), name)
+        self.assertTrue(package_skill.included(Path("assets/project.example.json"), False))
 
     def test_package_contents(self):
         with tempfile.TemporaryDirectory() as tmp:

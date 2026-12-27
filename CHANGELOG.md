@@ -7,6 +7,8 @@ All notable changes to this project are listed here. The format follows [Keep a 
 ### Added
 
 - `full-power` skill: a high-budget mode for one large task. It runs one agent per independent part, has a different agent check each result, continues without check-ins, keeps notes that a new session can resume from, limits heavy processes, and holds outward-facing or irreversible actions for approval.
+- `youtube-uploader` skill: uploads videos to the user's own YouTube channel through the YouTube Data API, with title, description, tags, subtitles and thumbnail. It checks the files offline, uploads as private, continues interrupted uploads without creating a second copy, compares YouTube with the files, and changes the channel only with `--yes`. It uses the standard library plus `ffprobe`.
+- `tools/validate_skill.py` also reports Google keys and home folders that contain a user name. `tools/package_skill.py` leaves out Google sign-in files.
 
 ## [1.2.0] - 2026-12-16
 

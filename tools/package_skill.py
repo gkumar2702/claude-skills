@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Package each skill as a .skill file (a zip) for uploading to Claude apps.
 
-Runs the validator first. Leaves out caches, OS files and evals. Leaves out
+Runs the validator first. Leaves out caches, OS files, evals and sign-in files. Leaves out
 config.md unless --include-config is given: include it only for a private
 upload to your own account, never in a file you share.
 
@@ -12,6 +12,7 @@ Usage: python3 tools/package_skill.py [--skill NAME] [--include-config] [--out D
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 import zipfile
 from pathlib import Path
@@ -19,12 +20,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from validate_skill import REPO_ROOT, skill_dirs, validate, validate_all  # noqa: E402
 
-EXCLUDE_NAMES = {".DS_Store", "__pycache__", ".pytest_cache"}
+EXCLUDE_NAMES = {".DS_Store", "__pycache__", ".pytest_cache", ".gitignore"}
+# Sign-in files of youtube-uploader belong in ~/.config; never pack a stray copy.
+SECRET_FILE = re.compile(r"(client|client_secret.*|token|state)\.json")
 EXCLUDE_ROOT_DIRS = {"evals"}
 
 
 def included(rel: Path, include_config: bool) -> bool:
-    if any(part in EXCLUDE_NAMES for part in rel.parts) or rel.suffix == ".pyc":
+    if any(part in EXCLUDE_NAMES for part in rel.parts) or rel.suffix == ".pyc" or SECRET_FILE.fullmatch(rel.name):
         return False
     if rel.parts[0] in EXCLUDE_ROOT_DIRS:
         return False
